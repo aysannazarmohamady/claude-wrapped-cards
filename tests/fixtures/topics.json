@@ -1,0 +1,9 @@
+{"topics":[
+ {"name":"Code & Debugging","keywords":["react","python","sql","docker","fastapi","regex","pandas","bug","query","code"]},
+ {"name":"Travel Planning","keywords":["lisbon","tokyo","iceland","visa","flights","trip","itinerary","packing"]},
+ {"name":"Career Moves","keywords":["resume","salary","cover letter","interview","offer","negotiat"]},
+ {"name":"Learning Stuff","keywords":["explain","spanish","vaccines","black holes","transformers","eli5","quiz"]},
+ {"name":"Kitchen Experiments","keywords":["sourdough","pasta","meal prep","dinner","chickpeas"]},
+ {"name":"Words & Stories","keywords":["story","toast","newsletter","shorter"]},
+ {"name":"Running","keywords":["marathon","knee","running"]}
+]}

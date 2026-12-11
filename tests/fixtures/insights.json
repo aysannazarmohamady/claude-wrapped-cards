@@ -1,0 +1,9 @@
+{
+ "headline": "Debugged by day, dreamed of Lisbon by night.",
+ "topic_blurb": "Code was your home base — but Lisbon kept sneaking into the chat.",
+ "era_names": {"1":"New Year, New Bugs","4":"Wanderlust Season","5":"The Lisbon Era","9":"Job Hunt Mode","12":"Sourdough Winter"},
+ "weird_question": "Can a sourdough starter get jealous of the new one?",
+ "rabbit_hole": "A 64-message deep dive into why one Docker container couldn't see another.",
+ "learned": ["How to keep React effects from looping forever","Enough Spanish subjunctive to order like a local","How to ask for a higher salary — and get it"],
+ "personality": {"evidence": ["1,070 pleases", "213 'make it shorter's", "35-day streak"]}
+}
