@@ -19,6 +19,27 @@ Other year-in-review tools exist: browser pages that compute stats from your exp
 - **Made to be posted.** Story-sized cards, a square summary, and a private mode that hides chat titles and quotes.
 - **Runs inside Claude.** It is a skill and a Claude Code plugin, so there is nothing to host and no site to upload your file to.
 
+## Compared with claudewrapped.com
+
+[claudewrapped.com](https://www.claudewrapped.com/) is a website where you drop your export zip and get stats in the browser. It is an independent project and a good option, and this one is a different kind of tool. The table reflects what its public page says (December 2026); check the site for its current features and tell us if anything here is out of date.
+
+| | Claude Wrapped Cards | claudewrapped.com |
+|---|---|---|
+| Form | Claude skill and Claude Code plugin | Website |
+| Output | 14 story cards plus 2 summary cards (PNG, 1080×1920 and 1080×1080), ready to post | Stats page; shareable images aren't mentioned on its page |
+| Topics and eras | Claude reads your chat titles and writes topic names, a nickname per month, your weirdest question and a headline | The page mentions conversation stats, writing patterns and "AI collaboration style" |
+| Personality | One of 11 types computed from your real habits, shown with the numbers behind it | An "AI Aura" is mentioned; the page doesn't describe it |
+| Getting your export | Finds it in Downloads, or (with your permission) requests it and downloads it | You export it yourself and drop the zip on the page |
+| Quiz, streak calendar, 24-hour clock chart, habit counts | Yes | Not listed on its page |
+| Private mode and demo mode | Yes (hides titles and quotes; fake data to try it) | Not mentioned |
+| Privacy | Scripts send nothing anywhere; Claude reads a digest of your chat titles and first lines to write the fun parts | Says processing happens in your browser and your data never leaves your device |
+| Setup | Claude with code execution (chat) or Python and Pillow (Claude Code) | None; open the page |
+| Years | One year per run | 2023 to 2026 and All Time |
+| Source | MIT licensed, with tests | Not stated |
+
+**Where the website is the better choice:** you want zero setup, you need the strictest privacy (nothing read by an AI), or you want an all-time view.
+**Where this project is the better choice:** you want cards you can post, themes and nicknames that actually reflect what you talked about, and for Claude to do the fetching.
+
 ## What you get
 
 14 story cards (cards with too little data are skipped automatically) and two summary cards:
