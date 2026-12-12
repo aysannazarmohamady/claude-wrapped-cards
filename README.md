@@ -1,8 +1,16 @@
 # Claude Wrapped Cards
 
-**Your year with Claude, as shareable story cards.** Turn your claude.ai chat history into a set of bold, ready-to-post images: your top topics, your busiest months, the chats you couldn't leave, your Claude clock, your streak, and a personality like *The Polite Perfectionist*. Every card is a 1080×1920 PNG, plus a 9:16 and a 1:1 summary card, so each one can go wherever you like.
+**Your year with Claude, as shareable story cards.**
+
+Claude Wrapped Cards turns your claude.ai chat history (and, optionally, your Claude Code sessions) into a set of bold, ready-to-post images: your top topics, the chats you couldn't leave, your Claude clock, your streak, your prompting habits, the one moment that mattered, and the song and movie your year would be. Every card is a 1080×1920 PNG (story size), plus a 9:16 and a 1:1 summary card, so each one can go wherever you like.
 
 > Unofficial community project. Not affiliated with or endorsed by Anthropic. The images below are made from **synthetic demo data**.
+
+## What is this?
+
+It is a **Claude skill and Claude Code plugin**. You give Claude your data export, and it does the rest: scripts compute exact numbers (hours, streaks, word counts, your busiest hour), and Claude itself reads your chat titles to write the human parts (topic names, a nickname for each month, your weirdest question, the headline of your year). The result is a recap that feels written about *you*, not a generic stats page.
+
+There is nothing to host and no site to upload your file to. It runs wherever your Claude runs.
 
 ![All cards](samples/overview.jpg)
 
@@ -10,11 +18,14 @@
 |---|---|---|
 | ![](samples/summary-story.jpg) | ![](samples/summary-square.jpg) | ![](samples/clock.jpg) |
 
-## Claude Code sessions
+## Why it is fun
 
-The claude.ai export doesn't include Claude Code. `import_claude_code.py` reads your local logs in `~/.claude/projects` (prompts, replies, tool names and file extensions only; tool output is never read) and feeds them into the same pipeline. Run `/year-rewind:wrapped code`, or `all` to combine with your export.
-
-**Heads-up:** Claude Code deletes sessions after 30 days by default, so the recap may cover less than a year. Add `"cleanupPeriodDays": 365` to `~/.claude/settings.json` to keep more going forward. This path has been tested on generated logs, not on a wide range of real ones; please open an issue if something looks off.
+- **It knows what you actually talked about.** Most recaps count messages. This one reads your titles and names your eras: "The Lisbon Era", "Job Hunt Mode", "Sourdough Winter".
+- **It tells you things you didn't know.** Your Claude clock (are you a Night Owl?), your longest streak, the chat you couldn't leave for 114 days, how many times you said "please".
+- **It is a little vulnerable, on your terms.** A card for the moment that mattered, and three gentle prompting habits with a one-line fix each.
+- **It ends with a laugh.** If your year with Claude were a song, which one? If it were a movie, which one? Then a personality, computed from your real behaviour and shown with the numbers behind it.
+- **It is made to be posted.** Story-sized cards, a square summary for X and LinkedIn, a **private mode** that hides titles and quotes, and a **demo mode** to try it with made-up data.
+- **Almost no effort.** In Claude Code it finds your export in Downloads, or requests one for you. In chat you attach one file and say one sentence.
 
 ## How is this different?
 
@@ -32,7 +43,7 @@ Other year-in-review tools exist: browser pages that compute stats from your exp
 | | Claude Wrapped Cards | claudewrapped.com |
 |---|---|---|
 | Form | Claude skill and Claude Code plugin | Website |
-| Output | 14 story cards plus 2 summary cards (PNG, 1080×1920 and 1080×1080), ready to post | Stats page; shareable images aren't mentioned on its page |
+| Output | 18 story cards plus 2 summary cards (PNG, 1080×1920 and 1080×1080), ready to post | Stats page; shareable images aren't mentioned on its page |
 | Topics and eras | Claude reads your chat titles and writes topic names, a nickname per month, your weirdest question and a headline | The page mentions conversation stats, writing patterns and "AI collaboration style" |
 | Personality | One of 11 types computed from your real habits, shown with the numbers behind it | An "AI Aura" is mentioned; the page doesn't describe it |
 | Getting your export | Finds it in Downloads, or (with your permission) requests it and downloads it | You export it yourself and drop the zip on the page |
@@ -48,34 +59,67 @@ Other year-in-review tools exist: browser pages that compute stats from your exp
 
 ## What you get
 
-14 story cards (cards with too little data are skipped automatically) and two summary cards:
-intro · hours together · word count · topic quiz · top topics · your year in eras · chats on repeat · Claude clock · day-by-day calendar and streak · chat habits · things you made · moments · things you learned · your Claude personality.
+18 story cards (cards with too little data are skipped automatically) and two summary cards:
+
+| | |
+|---|---|
+| Intro, hours together, word count | The big numbers, with fun comparisons |
+| Topic quiz, top topics, your year in eras | What you talked about, month by month |
+| Chats on repeat, Claude clock, calendar and streak | When and how you showed up |
+| Chat habits, things you made | Your "please"s, "actually…" pivots, code blocks, searches and files |
+| Moments, **the moment that mattered** | Your first chat, your latest-night chat, your weirdest question, and one warm moment |
+| **Prompting habits** | Your three most common habits, each with a number and a one-line fix |
+| Things you learned | What you figured out this year |
+| **If your year were a song · a movie** | Claude's playful pick, with its reasoning |
+| Your Claude personality | One of 11 types computed from your real habits |
+
 Every metric and how it is computed is in [`references/insights.md`](plugins/year-rewind/skills/year-rewind/references/insights.md).
 
-## Install
+## How to use it, by how you use Claude
 
-### Claude Code (plugin)
+Pick the row that matches you. Every route ends with the same cards.
+
+| You use… | Best route | Effort |
+|---|---|---|
+| **claude.ai in a browser** | Upload the skill once, attach your export zip, say "make my Claude Wrapped" | Low |
+| **Claude Desktop app** | Same as the browser, and with access to your computer it can also find the zip in Downloads and request the export for you | Lowest |
+| **Claude mobile app only** | The app can't export. Request the export from claude.ai in any browser, then continue with the browser route | Low |
+| **Claude Code (terminal, VS Code, JetBrains)** | Install the plugin, run `/year-rewind:wrapped` | Lowest |
+| **Mostly Claude Code, few claude.ai chats** | `/year-rewind:wrapped code` reads your local session logs | Lowest |
+| **Both** | `/year-rewind:wrapped all` combines claude.ai and Claude Code | Lowest |
+
+### 1. claude.ai (browser) and Claude Desktop (chat)
+
+1. Download `year-rewind.zip` from the [latest release](../../releases/latest) (or run `bash tools/build-skill-zip.sh`).
+2. In Claude, go to **Customize → Skills → + → Upload a skill** and choose the zip. Code execution and file creation must be on (Settings → Capabilities).
+3. Get your export: **Settings → Privacy → Export data**. A download link arrives by email and expires after 24 hours.
+4. In a new chat, attach the export zip and say **"make my Claude Wrapped"**. To try it without your data: **"make a Claude Wrapped demo"**.
+
+On Claude Desktop with browser and file access, step 3 can be skipped: Claude finds the zip in Downloads, or (when you ask it to) requests the export and downloads it from the email link.
+
+### 2. Claude Code (plugin)
 
 ```
 /plugin marketplace add aysannazarmohamady/claude-wrapped-cards
 /plugin install year-rewind@rewind-plugins
 ```
 
-Then run `/year-rewind:wrapped` (add a year, `demo`, `code` for Claude Code sessions only, or `all` for claude.ai plus Claude Code). Claude Code reads your export straight from `~/Downloads`; if there isn't one it can request a new one for you. Requirements: Python 3.9+ and `pip install pillow`.
+Then run `/year-rewind:wrapped`. Add a year (`2026`), `demo`, `code` or `all`:
 
-### claude.ai (Claude chat and Claude Desktop)
+| Command | Data used |
+|---|---|
+| `/year-rewind:wrapped` | Your claude.ai export (found in `~/Downloads`; if there isn't one, Claude can request it for you) |
+| `/year-rewind:wrapped code` | Your Claude Code sessions in `~/.claude/projects` |
+| `/year-rewind:wrapped all` | Both together |
+| `/year-rewind:wrapped demo` | Made-up data, no account access |
 
-1. Download `year-rewind.zip` from the [latest release](../../releases/latest) (or run `bash tools/build-skill-zip.sh`).
-2. In Claude, go to **Customize → Skills → + → Upload a skill** and choose the zip. Code execution and file creation must be on (Settings → Capabilities).
-3. In a new chat, attach your export zip and say **"make my Claude Wrapped"**. To try it without your data: **"make a Claude Wrapped demo"**.
+Requirements: Python 3.9+ and `pip install pillow`. The command itself gives Claude the permission to look in Downloads and request the export, so it won't keep asking.
 
-### Manual (any Claude Code setup)
+**About Claude Code logs.** The claude.ai export doesn't include Claude Code. `import_claude_code.py` reads your local logs (prompts, replies, tool names and file extensions only; tool output is never read) and feeds them into the same pipeline. Claude Code deletes sessions after 30 days by default, so the recap may cover less than a year. Add `"cleanupPeriodDays": 365` to `~/.claude/settings.json` to keep more going forward. This path is tested on generated logs, not yet on a wide range of real ones, so please open an issue if something looks off.
+
+### 3. Manual (any Claude Code setup)
 
 Copy `plugins/year-rewind/skills/year-rewind` to `~/.claude/skills/year-rewind`.
-
-## Getting your data
-
-The full export is the only source of exact numbers. On claude.ai or Claude Desktop (not the mobile apps): **Settings → Privacy → Export data**. A download link arrives by email and expires after 24 hours. When Claude has browser and file access (Claude Desktop, Claude Code), the skill can find the zip in your Downloads or request the export for you. The `/year-rewind:wrapped` command includes that permission; plain chat asks once before acting on your account.
 
 ## Test it yourself
 
@@ -88,7 +132,7 @@ The full export is the only source of exact numbers. On claude.ai or Claude Desk
 
 - The analysis runs where the skill runs (your machine in Claude Code, Anthropic's sandbox in chat). The scripts send nothing anywhere else.
 - Claude reads a compact digest of your chat titles and first lines to write the fun parts, so that text is part of the conversation like anything else you share with Claude.
-- Cards never show sensitive topics (health, relationships, money, legal, religion, politics, other people). Ask for the **private version** to hide chat titles and quotes before posting publicly.
+- Cards never show sensitive topics (health, relationships, money, legal, religion, politics, other people), and the "moment that mattered" card is skipped if the best candidate is a heavy one. Private mode also hides that card. Ask for the **private version** to hide chat titles and quotes before posting publicly.
 
 ## How it works
 
