@@ -51,7 +51,7 @@ Every metric and how it is computed is in [`references/insights.md`](plugins/yea
 ### Claude Code (plugin)
 
 ```
-/plugin marketplace add <aysannazarmohamady>/claude-wrapped-cards
+/plugin marketplace add aysannazarmohamady/claude-wrapped-cards
 /plugin install year-rewind@rewind-plugins
 ```
 
