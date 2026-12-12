@@ -10,6 +10,12 @@
 |---|---|---|
 | ![](samples/summary-story.jpg) | ![](samples/summary-square.jpg) | ![](samples/clock.jpg) |
 
+## Claude Code sessions
+
+The claude.ai export doesn't include Claude Code. `import_claude_code.py` reads your local logs in `~/.claude/projects` (prompts, replies, tool names and file extensions only; tool output is never read) and feeds them into the same pipeline. Run `/year-rewind:wrapped code`, or `all` to combine with your export.
+
+**Heads-up:** Claude Code deletes sessions after 30 days by default, so the recap may cover less than a year. Add `"cleanupPeriodDays": 365` to `~/.claude/settings.json` to keep more going forward. This path has been tested on generated logs, not on a wide range of real ones; please open an issue if something looks off.
+
 ## How is this different?
 
 Other year-in-review tools exist: browser pages that compute stats from your export, and terminal tools for Claude Code logs. This project takes a different angle:
@@ -55,7 +61,7 @@ Every metric and how it is computed is in [`references/insights.md`](plugins/yea
 /plugin install year-rewind@rewind-plugins
 ```
 
-Then run `/year-rewind:wrapped` (add a year, or `demo`, if you like). Claude Code reads your export straight from `~/Downloads`; if there isn't one it can request a new one for you. Requirements: Python 3.9+ and `pip install pillow`.
+Then run `/year-rewind:wrapped` (add a year, `demo`, `code` for Claude Code sessions only, or `all` for claude.ai plus Claude Code). Claude Code reads your export straight from `~/Downloads`; if there isn't one it can request a new one for you. Requirements: Python 3.9+ and `pip install pillow`.
 
 ### claude.ai (Claude chat and Claude Desktop)
 

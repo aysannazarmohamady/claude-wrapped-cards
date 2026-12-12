@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-render.py — draw the Rewind story cards (1080x1920 PNG) plus a story-size and a
+render.py — draw the Wrapped story cards (1080x1920 PNG) plus a story-size and a
 square summary card, from stats.json (+ optional insights.json).
 
 Usage:
@@ -14,7 +14,7 @@ Needs only Pillow. Fonts are bundled in ../assets/fonts.
 """
 import argparse, json, math, os, random, re, sys
 from datetime import date, datetime
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR = os.path.join(HERE, "..", "assets", "fonts")
@@ -45,6 +45,9 @@ THEMES = {
     "mint":   dict(bg="#0D3A2D", fg="#EAFFEC", a="#7DFFB4", b="#FFD23F"),
     "pink":   dict(bg="#FF92CD", fg="#1F0B2C", a="#2C0E5E", b="#FFF35C"),
     "cobalt": dict(bg="#1531C9", fg="#FFFFFF", a="#FFD23F", b="#FF6A45"),
+    "peach":  dict(bg="#FFD8C2", fg="#2A1022", a="#E8326B", b="#5A2DFF"),
+    "sun":    dict(bg="#FFD23F", fg="#16120A", a="#E8326B", b="#1531C9"),
+    "cinema": dict(bg="#14110F", fg="#F6F1E7", a="#F2C14E", b="#E8326B"),
     "lime":   dict(bg="#C8F53A", fg="#111111", a="#5A2DFF", b="#FF5FA2"),
 }
 
@@ -225,7 +228,7 @@ class Card:
             col = self.fg if i <= idx else self.dim(0.65)
             self.d.rounded_rectangle((x, 40, x + seg, 47), radius=4, fill=col)
         f = F("bold", 28)
-        self.d.text((x0, 74), f"REWIND '{str(year)[2:]}", font=f, fill=self.fg)
+        self.d.text((x0, 74), f"WRAPPED '{str(year)[2:]}", font=f, fill=self.fg)
         if name:
             self.d.text((self.w - x0, 74), clean(name), font=F("semi", 28), fill=self.dim(0.3), anchor="ra")
 
@@ -237,6 +240,27 @@ class Card:
             noise = Image.effect_noise((self.w // 2, self.h // 2), 64).resize((self.w, self.h)).convert("RGB")
             self.img = Image.blend(self.img, noise, 0.035)
         return self.img
+
+
+# vertical balance: where a card's body ends well above the footer, centre the body in the free space
+BALANCE_TOP = {"words": 300, "quiz": 880, "repeat": 540, "habits": 540, "making": 560,
+               "moments": 300, "mistakes": 640, "learned": 680, "calendar": 0}
+
+
+def balance(c, top, bottom=None, max_shift=230):
+    bottom = bottom or c.h - 140
+    strip = c.img.crop((0, top, c.w, bottom))
+    bbox = ImageChops.difference(strip, Image.new("RGB", strip.size, c.bg)).getbbox()
+    if not bbox:
+        return
+    free = strip.size[1] - bbox[3] - 60
+    shift = min(max(free // 2, 0), max_shift)
+    if shift < 20:
+        return
+    body = strip.crop((0, bbox[1], c.w, bbox[3]))
+    c.img.paste(Image.new("RGB", (c.w, bbox[3] - bbox[1]), c.bg), (0, top + bbox[1]))
+    c.img.paste(body, (0, top + bbox[1] + shift))
+    c.d = ImageDraw.Draw(c.img)
 
 
 # ----------------------------------------------------------------------------
@@ -355,14 +379,14 @@ def card_quiz(x, k):
     c.kicker(330, "Quick quiz", fill=c.a)
     c.para(M, 420, x.c("quiz", "q", "What did you talk to Claude about most this year?"), F("black", 92),
            max_w=W - 2 * M - 40, gap=1.08)
-    y = 940
+    y = 900
     for i, o in enumerate(opts):
-        c.d.rounded_rectangle((M, y, W - M, y + 150), radius=40, fill=c.fg if i == 0 else mix(c.fg, c.bg, 0.12))
-        c.circle(M + 75, y + 75, 44, fill=c.b)
-        c.text(M + 75, y + 46, "ABC"[i], F("black", 56), fill=c.a, anchor="ma")
-        fo = fit(o, "bold", W - 2 * M - 200, 52, 30)
-        c.text(M + 150, y + 75 - fo.size * 0.6, o, fo, fill=c.bg)
-        y += 185
+        c.d.rounded_rectangle((M, y, W - M, y + 170), radius=44, fill=c.fg if i == 0 else mix(c.fg, c.bg, 0.12))
+        c.circle(M + 85, y + 85, 50, fill=c.b)
+        c.text(M + 85, y + 54, "ABC"[i], F("black", 60), fill=c.a, anchor="ma")
+        fo = fit(o, "bold", W - 2 * M - 220, 58, 30)
+        c.text(M + 170, y + 85 - fo.size * 0.6, o, fo, fill=c.bg)
+        y += 215
     c.text(W / 2, y + 60, "Answer on the next card  →", F("semi", 38), fill=c.a, anchor="ma")
     return c
 
@@ -370,7 +394,7 @@ def card_quiz(x, k):
 def card_topics(x, k):
     c = Card("coral", seed=5)
     top = x.S["topics"]["top"]
-    c.blob(960, 1700, 300, mix(c.bg, c.a, 0.5))
+    c.blob(1010, 200, 210, mix(c.bg, c.a, 0.5))
     c.kicker(250, x.c("topics", "kicker", "Your top topics"))
     c.text(M, 320, "#1", F("black", 120), fill=c.b)
     f = fit(top[0]["name"], "black", W - 2 * M, 130, 60)
@@ -432,11 +456,11 @@ def card_repeat(x, k):
     y = 560
     for i, r in enumerate(top[:5], start=1):
         big = i == 1
-        c.text(M, y, str(i), F("black", 110 if big else 80), fill=c.a)
-        lf = F("bold", 52 if big else 44)
-        yy = c.para(M + 120, y + 6, x.conv_label(r), lf, max_w=W - 2 * M - 130, gap=1.1, max_lines=2)
-        c.text(M + 120, yy + 6, f"{r['turns']} messages from you · {nice_date(r['date'])}", F("semi", 30), fill=c.dim(0.3))
-        y = yy + 90
+        c.text(M, y, str(i), F("black", 120 if big else 90), fill=c.a)
+        lf = F("bold", 62 if big else 52)
+        yy = c.para(M + 130, y + 6, x.conv_label(r), lf, max_w=W - 2 * M - 140, gap=1.1, max_lines=2)
+        c.text(M + 130, yy + 8, f"{r['turns']} messages from you · {nice_date(r['date'])}", F("semi", 34), fill=c.dim(0.3))
+        y = yy + 110
     lr = x.S["conversations"].get("longest_running")
     if lr and lr["span_days"] >= 7 and y < 1650:
         c.para(M, max(y + 10, 1560), f"Longest-running: you kept coming back to “{x.conv_label(lr)}” for {lr['span_days']} days.",
@@ -592,15 +616,15 @@ def card_moments(x, k):
     if I.get("rabbit_hole"):
         blocks.append(("Rabbit hole of the year", "", I["rabbit_hole"]))
     for title, when, body in blocks[:4]:
-        c.text(M, y, title.upper(), F("bold", 34), fill=c.a)
-        y += 58
+        c.text(M, y, title.upper(), F("bold", 38), fill=c.a)
+        y += 64
         if when:
-            y = c.text(M, y, when, F("black", 72)) + 26
+            y = c.text(M, y, when, F("black", 96)) + 30
         if body:
             y = c.para(M, y, f"“{body}”" if not when or not I.get("first_chat") else body,
-                       F("semi", 46), max_w=W - 2 * M, max_lines=3, fill=mix(c.fg, c.bg, 0.1)) + 10
+                       F("semi", 54), max_w=W - 2 * M, max_lines=3, fill=mix(c.fg, c.bg, 0.1)) + 10
         c.d.line((M, y + 30, W - M, y + 30), fill=mix(c.bg, c.fg, 0.25), width=3)
-        y += 90
+        y += 100
     return c
 
 
@@ -611,9 +635,93 @@ def card_learned(x, k):
     c.para(M, 310, x.c("learned", "title", "Things you figured out this year."), F("black", 80), max_w=W - 2 * M, gap=1.05)
     y = 700
     for i, it in enumerate(items[:4]):
-        c.circle(M + 46, y + 40, 46, fill=c.a if i % 2 == 0 else c.b)
-        c.text(M + 46, y + 10, str(i + 1), F("black", 54), fill=c.bg, anchor="ma")
-        y = c.para(M + 130, y, it, F("bold", 56), max_w=W - 2 * M - 130, gap=1.12, max_lines=3) + 90
+        c.circle(M + 56, y + 50, 56, fill=c.a if i % 2 == 0 else c.b)
+        c.text(M + 56, y + 14, str(i + 1), F("black", 66), fill=c.bg, anchor="ma")
+        y = c.para(M + 160, y, it, F("bold", 68), max_w=W - 2 * M - 160, gap=1.12, max_lines=3) + 120
+    return c
+
+
+def card_emotional(x, k):
+    c = Card("peach", seed=15)
+    E = x.I.get("emotional_moment") or {}
+    c.blob(890, 1660, 190, mix(c.bg, c.a, 0.28), wob=0.2)
+    c.sparkle(850, 1640, 70, c.a)
+    c.sparkle(990, 1560, 30, c.b)
+    c.sparkle(150, 1760, 26, c.a)
+    c.kicker(250, x.c("emotional", "kicker", "The moment that mattered"), fill=c.a)
+    y = 400
+    if E.get("when"):
+        y = c.text(M, y, E["when"], F("black", 120)) + 44
+    if E.get("title"):
+        y = c.para(M, y, E["title"], F("bold", 56), fill=c.dim(0.3), max_w=W - 2 * M, gap=1.15, max_lines=2) + 30
+    y = c.para(M, max(y + 60, 720), f"“{clean(E.get('line', ''))}”", F("black", 92), max_w=W - 2 * M, gap=1.1, max_lines=6) + 70
+    if E.get("claude"):
+        c.d.rounded_rectangle((M, y, W - M, y + 6), radius=3, fill=c.a)
+        c.text(M, y + 44, "CLAUDE SAID", F("bold", 38), fill=c.a)
+        c.para(M, y + 108, clean(E["claude"]), F("semi", 60), max_w=W - 2 * M, gap=1.2, max_lines=4)
+    return c
+
+
+def card_mistakes(x, k):
+    c = Card("sun", seed=16)
+    ms = (x.S.get("mistakes") or [])[:3]
+    c.rings(990, 250, 50, 6, 44, mix(c.bg, c.fg, 0.12), 5)
+    c.kicker(250, x.c("mistakes", "kicker", "Prompting habits"), fill=c.a)
+    c.para(M, 310, x.c("mistakes", "title", f"Your {len(ms)} classic chat habits." if len(ms) != 1 else "Your classic chat habit."),
+           F("black", 80), max_w=W - 2 * M - 60, gap=1.05)
+    c.text(M, 520, "Not mistakes, exactly. Just free upgrades.", F("semi", 38), fill=c.dim(0.3))
+    y = 650
+    for i, m in enumerate(ms, start=1):
+        c.d.rounded_rectangle((M, y, W - M, y + 330), radius=40, fill=c.fg)
+        c.text(M + 40, y + 24, fmt(m["count"]), F("black", 118), fill=c.a if i % 2 else c.b)
+        lab = clean(m["label"])
+        c.para(M + 40, y + 160, lab, F("bold", 38), fill=c.bg, max_w=W - 2 * M - 80, gap=1.1, max_lines=1)
+        c.para(M + 40, y + 224, "Try: " + clean(m["fix"]), F("semi", 32), fill=mix(c.fg, c.bg, 0.78), max_w=W - 2 * M - 80, gap=1.2, max_lines=2)
+        y += 370
+    return c
+
+
+def _vinyl(c, cx, cy, r):
+    c.circle(cx, cy, r, fill=c.fg)
+    for rr in range(int(r * 0.35), int(r * 0.97), 22):
+        c.circle(cx, cy, rr, outline=mix(c.fg, c.bg, 0.14), width=3)
+    c.circle(cx, cy, int(r * 0.3), fill=c.a)
+    c.circle(cx, cy, 14, fill=c.fg)
+    c.d.pieslice((cx - r, cy - r, cx + r, cy + r), -60, -35, fill=mix(c.fg, c.bg, 0.1))
+
+
+def card_song(x, k):
+    c = Card("ink", seed=17)
+    S_ = x.I.get("song") or {}
+    c.kicker(250, x.c("song", "kicker", "If your year were a song"))
+    _vinyl(c, 540, 820, 330)
+    y = 1240
+    f = fit(clean(S_.get("title", "")), "black", W - 2 * M, 100, 54)
+    y = c.para(M, y, S_.get("title", ""), f, max_w=W - 2 * M, gap=1.05, align="center", max_lines=2)
+    if S_.get("artist"):
+        y = c.text(W / 2, y + 12, "by " + clean(S_["artist"]), F("bold", 48), fill=c.a, anchor="ma") + 30
+    if S_.get("why"):
+        c.para(M, y + 20, S_["why"], F("semi", 42), fill=c.dim(0.2), max_w=W - 2 * M, align="center", max_lines=4)
+    return c
+
+
+def card_movie(x, k):
+    c = Card("cinema", seed=18)
+    Mv = x.I.get("movie") or {}
+    gold = c.a
+    c.d.rectangle((0, 330, W, 1590), fill="#1E1916")
+    for i in range(10):  # film perforations
+        c.d.rounded_rectangle((36, 360 + i * 124, 76, 420 + i * 124), radius=8, fill="#14110F")
+        c.d.rounded_rectangle((W - 76, 360 + i * 124, W - 36, 420 + i * 124), radius=8, fill="#14110F")
+    c.kicker(250, x.c("movie", "kicker", "If your year were a movie"), fill=gold)
+    c.text(W / 2, 520, clean(Mv.get("genre", "")).upper(), F("bold", 38), fill=gold, anchor="ma")
+    y = c.para(M + 40, 640, Mv.get("title", ""), F("black", 124), fill=c.fg, max_w=W - 2 * M - 80, gap=1.02, align="center", max_lines=3)
+    if Mv.get("tagline"):
+        y = c.para(M + 40, y + 50, "“" + clean(Mv["tagline"]) + "”", F("semi", 54), fill=gold, max_w=W - 2 * M - 80, align="center", max_lines=3)
+    if Mv.get("why"):
+        c.para(M + 40, y + 70, Mv["why"], F("semi", 44), fill="#CFC8BA", max_w=W - 2 * M - 80, align="center", max_lines=5)
+    if Mv.get("cast"):
+        c.text(W / 2, 1480, clean(Mv["cast"]), F("bold", 34), fill="#8E877B", anchor="ma")
     return c
 
 
@@ -660,13 +768,13 @@ def summary(x, square=False):
     if not square:
         c.blob(880, 330, 300, mix(c.bg, c.a, 0.55))
         c.sparkle(880, 330, 110, c.b)
-        c.text(pad, 110, f"REWIND '{str(x.year)[2:]}", F("bold", 34))
+        c.text(pad, 110, f"WRAPPED '{str(x.year)[2:]}", F("bold", 34))
         title = I.get("headline") or f"My {x.year} with Claude"
         y = c.para(pad, 210, title, F("black", 88), max_w=640, gap=1.04, max_lines=4)
         y = max(y + 60, 640)
     else:
         c.blob(960, 120, 200, mix(c.bg, c.a, 0.55))
-        c.text(pad, 60, f"REWIND '{str(x.year)[2:]}  ·  MY YEAR WITH CLAUDE", F("bold", 30))
+        c.text(pad, 60, f"WRAPPED '{str(x.year)[2:]}  ·  MY YEAR WITH CLAUDE", F("bold", 30))
         y = 130
     colw = (c.w - 2 * pad - 40) / 2
     # columns: top topics | on repeat (or stats)
@@ -674,8 +782,9 @@ def summary(x, square=False):
         c.text(xx, yy, head, F("bold", 30), fill=mix(c.fg, c.bg, 0.25))
         yy += 52
         for i, s in enumerate(items[:n], start=1):
-            f = F("bold", size)
-            c.text(xx, yy, ellip(f"{i}  {s}" if numbered else s, f, colw), f)
+            txt = f"{i}  {s}" if numbered else s
+            f = fit(clean(txt), "bold", colw, size, 34)
+            c.text(xx, yy, ellip(txt, f, colw), f)
             yy += int(size * 1.45)
         return yy
     tops = [tt["name"] for tt in top] or ["—"]
@@ -708,7 +817,7 @@ def summary(x, square=False):
     c.text(pad + 34, y + 20, "Claude personality", F("bold", 28), fill=mix(c.b, "#FFFFFF", 0.6))
     c.text(pad + 34, y + (66 if square else 58), P["name"], fit(clean(P["name"]), "black", c.w - 2 * pad - 68, 64 if square else 76), fill="#FFFFFF")
     if not square:
-        c.footer("DEMO DATA · not a real year" if S["meta"].get("demo") else "your year with Claude · unofficial · made with the Rewind skill")
+        c.footer("DEMO DATA · not a real year" if S["meta"].get("demo") else "your year with Claude · unofficial · made with Claude Wrapped Cards")
     elif S["meta"].get("demo"):
         c.text(c.w - pad, 60, "DEMO DATA", F("bold", 30), anchor="ra")
     return c
@@ -718,7 +827,7 @@ CARDS = [
     ("intro", card_intro), ("time", card_time), ("words", card_words), ("quiz", card_quiz),
     ("topics", card_topics), ("eras", card_eras), ("repeat", card_repeat), ("clock", card_clock),
     ("calendar", card_calendar), ("habits", card_habits), ("making", card_making), ("moments", card_moments),
-    ("learned", card_learned), ("persona", card_persona),
+    ("emotional", card_emotional), ("mistakes", card_mistakes), ("learned", card_learned), ("song", card_song), ("movie", card_movie), ("persona", card_persona),
 ]
 
 
@@ -735,6 +844,12 @@ def available(x, cid):
     if cid == "making":
         mk = S["making"]
         return mk["code_blocks"] >= 10 or mk["files_uploaded"] >= 10 or sum(n for _, n in mk["tools"]) >= 20
+    if cid == "mistakes":
+        return bool(S.get("mistakes"))
+    if cid in ("song", "movie"):
+        return bool((I.get(cid) or {}).get("title"))
+    if cid == "emotional":
+        return bool((I.get("emotional_moment") or {}).get("line")) and not x.private
     if cid == "learned":
         return bool(I.get("learned"))
     if cid == "habits":
@@ -772,11 +887,14 @@ def main():
         if only and cid not in only:
             continue
         card = fns[cid](x, i)
+        if BALANCE_TOP.get(cid):
+            balance(card, BALANCE_TOP[cid])
         card.chrome(i, total, x.year, x.name)
         card.footer("DEMO DATA · not a real year · unofficial" if S["meta"].get("demo") else "your year with Claude · unofficial")
         card.finish().save(p, optimize=True)
     if not only or "summary" in only:
         s = summary(x)
+        balance(s, 620, max_shift=120)
         p = os.path.join(cdir, f"{total:02d}_summary_story.png")
         s.finish().save(p, optimize=True)
         paths.append(p)

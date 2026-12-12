@@ -1,9 +1,43 @@
 {
  "headline": "Debugged by day, dreamed of Lisbon by night.",
  "topic_blurb": "Code was your home base — but Lisbon kept sneaking into the chat.",
- "era_names": {"1":"New Year, New Bugs","4":"Wanderlust Season","5":"The Lisbon Era","9":"Job Hunt Mode","12":"Sourdough Winter"},
+ "era_names": {
+  "1": "New Year, New Bugs",
+  "4": "Wanderlust Season",
+  "5": "The Lisbon Era",
+  "9": "Job Hunt Mode",
+  "12": "Sourdough Winter"
+ },
  "weird_question": "Can a sourdough starter get jealous of the new one?",
  "rabbit_hole": "A 64-message deep dive into why one Docker container couldn't see another.",
- "learned": ["How to keep React effects from looping forever","Enough Spanish subjunctive to order like a local","How to ask for a higher salary — and get it"],
- "personality": {"evidence": ["1,070 pleases", "213 'make it shorter's", "35-day streak"]}
+ "learned": [
+  "How to keep React effects from looping forever",
+  "Enough Spanish subjunctive to order like a local",
+  "How to ask for a higher salary — and get it"
+ ],
+ "personality": {
+  "evidence": [
+   "1,070 pleases",
+   "213 'make it shorter's",
+   "35-day streak"
+  ]
+ },
+ "emotional_moment": {
+  "when": "March 14",
+  "title": "The day it finally worked",
+  "line": "After weeks of trying, you got the offer and said thank you.",
+  "claude": "Congratulations. You earned this."
+ },
+ "song": {
+  "title": "Don't Stop Me Now",
+  "artist": "Queen",
+  "why": "Midnight debugging, 24-day streaks, and zero plans to slow down."
+ },
+ "movie": {
+  "title": "The Pursuit of Happyness",
+  "genre": "Drama, with a lot of debugging",
+  "tagline": "One more try. Then one more.",
+  "why": "Lots of late nights, one very persistent hero, and a happy ending.",
+  "cast": "Starring You, with Claude as the very patient co-star"
+ }
 }

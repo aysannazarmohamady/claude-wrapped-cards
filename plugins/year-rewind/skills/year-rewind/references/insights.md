@@ -46,3 +46,15 @@ If no score reaches 0.8 the result is **The Explorer**. Example composite: diplo
 - A "chat age" score: no honest basis in the data.
 - Emoji stats: the bundled font cannot draw emoji.
 - Language mix: removed on request; cards are English-only.
+
+## Claude Code logs
+
+`scripts/import_claude_code.py` turns `~/.claude/projects/**/*.jsonl` into the claude.ai export shape. One session = one conversation, titled `<project folder> · <first prompt>`. Skipped: sub-agent lines, tool results, slash-command wrapper lines, system reminders; duplicates (resumed sessions) are removed by line uuid, and assistant messages split over several lines are merged by message id. Tool names map to the analyzer's vocabulary (Bash→bash, Edit/Write→file edits, WebSearch/WebFetch→web). Each edit of a file with a known extension counts as one code block in that language. Coverage is limited by `cleanupPeriodDays` (default 30).
+
+## Emotional moment
+
+`analyze.py` scans your prompts for strong feeling words (proud, relieved, grateful, "I did it", "thank you so much" and similar) and writes the best ten to `emotional_candidates.txt`. This file is deliberately not in `stats.json` or `digest.txt`. Claude picks one warm moment, paraphrases it into `insights.json → emotional_moment` and the `emotional` card shows it between "moments" and "learned". No data means no card; private mode hides it.
+
+## Prompting habits, song, movie
+
+`stats.json → mistakes`: up to three habits, each with a count and a fix, picked by how far above a rough normal level they are. Detectors: chats opened with 5 words or fewer; chats of 40+ messages; prompts with 3+ questions; long pastes with no ask; chats with 3+ "still wrong" corrections. Habits under 0.3x of normal are dropped, so some people see fewer than three. `song` and `movie` come from `insights.json` (Claude's picks, in its own words).

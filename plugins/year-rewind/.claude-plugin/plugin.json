@@ -1,0 +1,10 @@
+{
+  "name": "year-rewind",
+  "description": "Shareable 'My year with Claude' story cards made from your claude.ai export and Claude Code logs",
+  "version": "0.1.0",
+  "author": {
+    "name": "Aysan Nazarmohammadi"
+  },
+  "license": "MIT",
+  "keywords": ["wrapped", "year-in-review", "recap", "claude", "share"]
+}

@@ -1,11 +1,11 @@
 ---
 name: year-rewind
-description: Make a shareable "My year with Claude" recap (story cards) from your claude.ai data export. Use for "Claude Wrapped", "year in review", "Rewind", or a demo.
+description: Make a shareable "My year with Claude" recap (story cards) from your claude.ai export and/or Claude Code logs. Use for "Claude Wrapped", "year in review", or a demo.
 ---
 
 # Year Rewind
 
-Turns a claude.ai data export into ~14 bold, shareable story cards (1080×1920 PNG), plus a 9:16 and a 1:1 summary card. Exact numbers come from scripts. Claude adds the fun, human parts: topic names, era nicknames, the weirdest question, the personality. Everything on the cards is in English.
+Turns a claude.ai data export and/or local Claude Code logs into ~14 bold, shareable story cards (1080×1920 PNG), plus a 9:16 and a 1:1 summary card. Exact numbers come from scripts. Claude adds the fun, human parts: topic names, era nicknames, the weirdest question, the personality. Everything on the cards is in English.
 
 `references/insights.md` lists every card, every metric and how it is computed. Read it when you need detail on a card or want to explain a number.
 
@@ -47,6 +47,26 @@ Find the export in this order and stop at the first step that works:
 
 The full export is the only source of exact numbers. Don't substitute past-chat search tools, which only reach a handful of recent chats.
 
+## 1b. Claude Code logs (local sessions)
+
+The claude.ai export contains only claude.ai chats. Work done in Claude Code lives in `~/.claude/projects/*/*.jsonl` on the user's machine. Choose the source from the user's words, without asking:
+- Says "Claude Code", "terminal", "my code sessions", or most of their chats are local → **Claude Code logs**.
+- Says "everything", "both", or has an export *and* `~/.claude/projects` exists on a shell you can reach → **combine** them.
+- Otherwise → the claude.ai export only.
+
+Import (needs a shell on the user's own machine, which is Claude Code, or `device_bash` in the desktop app; a cloud sandbox can't see these logs, so there, ask the user to attach a zip of the folder `~/.claude/projects`, or fall back to the export):
+
+```bash
+python3 $S/import_claude_code.py --out rewind/claude_code.json [--with <export.zip>]
+```
+
+Then run step 2 on `rewind/claude_code.json` instead of the zip. The importer reads only prompts, Claude's replies, tool names and edited-file extensions. It never reads tool results, so file contents and command output stay out.
+
+Three things to handle:
+- **Coverage.** Claude Code deletes sessions after 30 days by default (`cleanupPeriodDays` in `~/.claude/settings.json`), so the script prints how many days the logs span. If under about 300, say plainly in your final message that the recap covers only that window and how to keep more (set `cleanupPeriodDays` higher, or copy `~/.claude/projects` regularly). In `insights.json` rewrite `copy.intro` and `headline` so no card claims "a whole year".
+- **Sensitive names.** Session titles start with the project folder name, which may reveal an employer or client. Don't put project or company names on cards; if many look private, offer the private version.
+- **Topics.** Topics will be code-flavoured (a repo, a stack, tests, infra, dotfiles). Name them after the projects and kinds of work, in the same fun style.
+
 ## 2. Compute the stats
 
 ```bash
@@ -84,6 +104,9 @@ Write `rewind/insights.json`. Every field is optional, and a missing field means
   "latest_night": "4:59 AM: debating whether cereal is soup.",
   "weird_question": "Can a sourdough starter get jealous of the new one?",
   "rabbit_hole": "64 messages on why one container couldn't see another.",
+  "emotional_moment": {"when": "March 14", "title": "The day it finally worked", "line": "After weeks of trying, you got the offer and said thank you.", "claude": "Congratulations. You earned this."},
+  "song": {"title": "Don't Stop Me Now", "artist": "Queen", "why": "Midnight debugging, 24-day streaks, zero plans to slow down."},
+  "movie": {"title": "The Pursuit of Happyness", "genre": "Drama, with a lot of debugging", "tagline": "One more try. Then one more.", "why": "Late nights, one persistent hero, a happy ending.", "cast": "Starring You, with Claude as the patient co-star"},
   "learned": ["How to stop React effects looping forever", "Enough Spanish to order like a local", "How to ask for more money — and get it"],
   "personality": {"name": "The Polite Perfectionist", "tagline": "Good enough was never good enough.",
                   "evidence": ["1,070 pleases", "213 'make it shorter's", "35-day streak"]},
@@ -98,6 +121,9 @@ Writing guidance:
 - **headline:** one line that sums up the year, specific to this person. It goes on the summary card.
 - **era_names:** give a nickname only to months with a clear story (3–6 months). The rest show the topic name.
 - **weird_question / latest_night / first_chat:** paraphrase or quote briefly. Pick something funny or charming.
+- **emotional_moment:** the warmest moment of the year, for the "The moment that mattered" card. Read `rewind/emotional_candidates.txt` (private, never copied to a card) and pick at most one: a win, a milestone, relief, pride, or a heartfelt thank-you. `line` is your own gentle paraphrase in the user's voice, one or two sentences, never a verbatim quote; `title` and `claude` (what Claude said, also paraphrased) are optional; `when` is a date like "March 14". If the best candidates are about distress, health, grief, relationships or another person, **skip the card** (leave the field out): the recap is for sharing, and a heavy moment should not be put on show. The card is dropped automatically in private mode.
+- **song / movie:** "If your year with Claude were a song / a movie". Choose a real, well-known title that fits this person's year (their clock, streak, topics, personality, tone), or make one up. `why`, `tagline` and `genre` are your own words, grounded in `stats.json`. Never quote lyrics, real taglines or dialogue, and don't name a real person as "cast". `artist` is optional. Keep it playful and flattering, never a roast.
+- **Prompting habits card:** computed automatically in `stats.json → mistakes` (top 3 habits with a number and a one-line fix). Nothing to write; skip it with `skip_cards: ["mistakes"]` if it feels off.
 - **personality:** start from `stats.json → personality` (it is computed from real behaviour). You may rename it to fit better, but keep it backed by the evidence chips, which use real numbers from `stats.json`.
 - `copy.<card>.<kicker|title|sub|line|q>` overrides any default line. Use it to sharpen wording, never to change numbers.
 

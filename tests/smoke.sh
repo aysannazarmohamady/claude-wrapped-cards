@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 S=plugins/year-rewind/skills/year-rewind/scripts
 OUT=${1:-tests/out}
-rm -rf "$OUT" "$OUT-private"
+rm -rf "$OUT" "$OUT-private" "$OUT-claude-code"
 mkdir -p "$OUT"
 
 python3 "$S/demo_export.py" --year 2026 --out "$OUT/demo_export.zip"
@@ -19,7 +19,17 @@ mkdir -p "$OUT-private"
 cp "$OUT"/stats.json "$OUT"/insights.json "$OUT"/conversations.jsonl "$OUT-private/"
 python3 "$S/render.py" --out "$OUT-private" --private
 
-python3 - "$OUT" "$OUT-private" <<'PY'
+# Claude Code logs path: fake logs -> import -> stats -> topics -> cards
+CC="$OUT-claude-code"
+mkdir -p "$CC"
+python3 tests/make_fake_claude_code_logs.py "$CC/projects" 2026
+python3 "$S/import_claude_code.py" --src "$CC/projects" --out "$CC/claude_code.json"
+python3 "$S/analyze.py" "$CC/claude_code.json" --year 2026 --tz UTC --out "$CC" --demo
+cp tests/fixtures/topics_code.json "$CC/topics.json"
+python3 "$S/classify.py" --out "$CC"
+python3 "$S/render.py" --out "$CC"
+
+python3 - "$OUT" "$OUT-private" "$CC" <<'PY'
 import sys, glob, os
 from PIL import Image
 ok = True

@@ -1,0 +1,14 @@
+{
+  "name": "rewind-plugins",
+  "description": "Year-in-review recap cards for your Claude chats (unofficial)",
+  "owner": {
+    "name": "Aysan Nazarmohammadi"
+  },
+  "plugins": [
+    {
+      "name": "year-rewind",
+      "source": "./plugins/year-rewind",
+      "description": "Shareable 'My year with Claude' story cards made from your claude.ai export and Claude Code logs"
+    }
+  ]
+}

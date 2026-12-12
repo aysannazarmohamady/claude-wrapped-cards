@@ -1,0 +1,6 @@
+{"topics":[
+ {"name":"API Work","keywords":["shop-api","checkout","orders","payment","cart","sql","endpoint"]},
+ {"name":"Shell & Dotfiles","keywords":["dotfiles","zsh","git alias","install script","idempotent"]},
+ {"name":"Blog Building","keywords":["blog","dark mode","rss","post outline","caching"]},
+ {"name":"Testing","keywords":["tests","failing","test"]}
+]}

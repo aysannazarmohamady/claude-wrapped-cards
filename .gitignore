@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+tests/out/
+tests/out-private/
+dist/
+rewind/
+.DS_Store
+tests/out-claude-code/

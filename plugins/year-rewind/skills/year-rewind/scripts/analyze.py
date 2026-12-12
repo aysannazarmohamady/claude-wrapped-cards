@@ -135,6 +135,47 @@ PATTERNS = {
 PATTERNS = {k: re.compile(v, re.I) for k, v in PATTERNS.items()}
 
 
+IMPERATIVE_RX = re.compile(r"\b(fix|explain|summari[sz]e|translate|rewrite|write|make|help|review|improve|convert|"
+                           r"debug|why|how|what|can you|could you|please|check|find|add|remove|refactor|analy[sz]e)\b", re.I)
+
+EMOTION_RX = re.compile(
+    r"\b(thank you so much|thanks so much|means a lot|i'?m (?:so )?(?:anxious|nervous|scared|terrified|stressed|overwhelmed|exhausted|"
+    r"proud|happy|excited|relieved|sad|lonely|worried|grateful|burn(?:ed|t) out)|i (?:feel|felt|cried|can'?t stop)|"
+    r"i did it|i got (?:the job|in|accepted|promoted)|finally|so happy|so proud|crying|heartbroken|miss (?:him|her|them|you)|"
+    r"i'?m (?:going to|gonna) cry|you(?:'| a)?re the best|life[- ]saver|saved me)\b", re.I)
+
+
+def emotion_score(plain):
+    hits = EMOTION_RX.findall(plain)
+    if not hits:
+        return 0
+    w = len(plain.split())
+    return len(set(h.lower() for h in hits)) * 3 + min(w, 120) / 40 + plain.count("!") * 0.3
+
+
+def habit_mistakes(convs, prompts, vague, marathon, multi, paste, loops):
+    """The three most common prompting habits that cost people good answers, ranked by how
+    far each is above a rough 'normal' level. Each has a number computed from the data and a fix."""
+    cands = []
+    def add(key, n, base, total, label, fix):
+        if total and n >= 3:
+            cands.append({"key": key, "count": n, "share": round(n / total, 3), "ratio": round((n / total) / base, 2),
+                          "label": label, "fix": fix})
+    add("vague", vague, 0.12, convs, "chats opened with five words or fewer",
+        "Add one line of context: who it's for, and what a good answer looks like.")
+    add("marathon", marathon, 0.03, convs, "chats that ran 40+ messages",
+        "Long chats drift. Start fresh and paste a two-line summary.")
+    add("multi", multi, 0.03, prompts, "prompts with three or more questions at once",
+        "One question per message gets one good answer, not three half ones.")
+    add("paste", paste, 0.04, prompts, "pastes with no ask",
+        "Say what you want done with it: fix, explain, shorten, review.")
+    add("loops", loops, 0.04, convs, "chats stuck in a \"still wrong\" loop",
+        "After two misses, say what's wrong and what you expected, or restart.")
+    cands = [c for c in cands if c["ratio"] >= 0.3]
+    cands.sort(key=lambda c: -c["ratio"])
+    return cands[:3]
+
+
 def strip_code(text):
     return FENCE_RE.sub(" ", text)
 
@@ -244,6 +285,9 @@ def main():
     prompt_word_list = []
     first_prompt = last_prompt = None
     late_night = []                 # (minutes after midnight, ts, idx, snippet)
+    emotional = []                  # (score, ts, idx, snippet)
+    mk_vague = mk_marathon = mk_multi = mk_paste = mk_loops = 0   # prompting-habit counters
+    mk_convs = 0
     conv_rows = []
 
     for conv in convs:
@@ -266,6 +310,14 @@ def main():
         rows.sort(key=lambda r: r[0])
         conv_has_code = False
         conv_first = humans[0]
+        mk_convs += 1
+        first_plain = strip_code(conv_first[2])
+        if 0 < len(words(first_plain)) <= 5 and not conv_first[5].get("attachments"):
+            mk_vague += 1
+        if len(humans) >= 40:
+            mk_marathon += 1
+        if sum(1 for h in humans if PATTERNS["wrong"].search(strip_code(h[2]))) >= 3:
+            mk_loops += 1
         for lt, sender, text, tools, thinking, m in rows:
             all_ts.append(lt)
             w = len(words(strip_code(text))) if sender == "human" else len(words(text))
@@ -287,6 +339,10 @@ def main():
                     pat_counts[k] += len(rx.findall(plain))
                 if "?" in plain:
                     n_questions += 1
+                if plain.count("?") >= 3:
+                    mk_multi += 1
+                if (w >= 80 or CODE_FENCE_RE.search(text)) and "?" not in plain and not IMPERATIVE_RX.search(plain[:200]):
+                    mk_paste += 1
                 if is_shouting(plain):
                     n_shout += 1
                 toks = [t.lower().strip("'-") for t in words(plain)]
@@ -307,6 +363,9 @@ def main():
                     ext = fn.rsplit(".", 1)[-1].lower() if "." in fn else (att.get("file_type") or "file" if isinstance(att, dict) else "file")
                     file_exts[ext[:8]] += 1
                 snippet = one_line(text, 160)
+                sc = emotion_score(plain)
+                if sc >= 3:
+                    emotional.append((sc, lt, idx, one_line(text, 260)))
                 if first_prompt is None or lt < first_prompt[0]:
                     first_prompt = (lt, idx, snippet)
                 if last_prompt is None or lt > last_prompt[0]:
@@ -513,6 +572,7 @@ def main():
             "top_file_types": file_exts.most_common(5),
             "tools": tools_clean.most_common(6),
         },
+        "mistakes": habit_mistakes(mk_convs, n_prompts, mk_vague, mk_marathon, mk_multi, mk_paste, mk_loops),
         "moments": {
             "first_prompt": {"when": first_prompt[0].isoformat(timespec="minutes"), "idx": first_prompt[1],
                              "snippet": first_prompt[2]} if first_prompt else None,
@@ -545,6 +605,14 @@ def main():
             f.write("\n## Late-night prompts (00:00–04:59)\n")
             for _, lt, idx, sn in late_night[:12]:
                 f.write(f"#{idx} {lt:%m-%d %H:%M} | {sn[:140]}\n")
+
+    # candidates for the "emotional moment" card; kept out of stats.json and the digest on purpose
+    emotional.sort(key=lambda r: -r[0])
+    with open(os.path.join(a.out, "emotional_candidates.txt"), "w", encoding="utf-8") as f:
+        f.write("# Prompts with strong feeling words, best first. Format: #idx | date | text.\n"
+                "# Private. Read, pick at most one, write a gentle paraphrase. Never copy this file onto a card.\n")
+        for sc, lt, idx, sn in emotional[:10]:
+            f.write(f"#{idx} | {lt:%Y-%m-%d} | {sn}\n")
 
     t = stats["totals"]
     print(f"OK  {Y}: {t['conversations']} conversations, {t['prompts']} prompts, "
