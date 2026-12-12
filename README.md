@@ -93,7 +93,7 @@ Pick the row that matches you. Every route ends with the same cards.
 1. Download `year-rewind.zip` from the [latest release](../../releases/latest) (or run `bash tools/build-skill-zip.sh`).
 2. In Claude, go to **Customize → Skills → + → Upload a skill** and choose the zip. Code execution and file creation must be on (Settings → Capabilities).
 3. Get your export: **Settings → Privacy → Export data**. A download link arrives by email and expires after 24 hours.
-4. In a new chat, attach the export zip and say **"make my Claude Wrapped"**. To try it without your data: **"make a Claude Wrapped demo"**.
+4. In a new chat, attach the export zip and say **"make my Claude Wrapped"**. To try it without your data: **"make a Claude Wrapped demo"**. To skip every question, say **"make my Claude Wrapped from my own data. Request and download my export yourself."** (this needs a browser or computer access, as in Claude Desktop).
 
 On Claude Desktop with browser and file access, step 3 can be skipped: Claude finds the zip in Downloads, or (when you ask it to) requests the export and downloads it from the email link.
 
